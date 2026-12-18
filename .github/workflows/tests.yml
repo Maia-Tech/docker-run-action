@@ -13,21 +13,15 @@ jobs:
       - uses: actions/checkout@0717577d45739eb3c851188b29f50ed6c0b2194e # v2.8.0
         with:
           persist-credentials: false
-      - name: Run docker action and set output for testing
+      - name: Run docker action and write the version for testing
         uses: ./
-        id: run-docker
         with:
           image: docker:20.10.3
+          options: -v ${{ github.workspace }}:/work
           run: |
-            echo "::set-output name=docker-version::`echo $DOCKER_VERSION`"
-      - name: Test the output
-        uses: actions/github-script@ffc2c79a5b2490bd33e0a41c1de74b877714d736 # v3.2.0
-        with:
-          script: |
-            const dockerVersion = '${{ steps.run-docker.outputs.docker-version }}';
-            if (dockerVersion !== '20.10.3') {
-              core.setFailed(`Smoke Test Failed`);
-            }
+            echo $DOCKER_VERSION > /work/version
+      - name: Test the version
+        run: test "$(cat version)" = 20.10.3
   volume-mount-test:
     runs-on: ubuntu-latest
     steps:
@@ -38,20 +32,13 @@ jobs:
         run: echo "some text" > someFile
       - name: Run docker action with mounted workspace
         uses: ./
-        id: run-docker
         with:
           image: docker
           options: -v ${{ github.workspace }}:/work
           run: |
-            echo "::set-output name=file-contents::`cat /work/someFile`"
+            cat /work/someFile > /work/copy
       - name: Check if file contents match
-        uses: actions/github-script@ffc2c79a5b2490bd33e0a41c1de74b877714d736 # v3.2.0
-        with:
-          script: |
-            const fileContents = '${{ steps.run-docker.outputs.file-contents }}';
-            if (fileContents !== 'some text') {
-              core.setFailed(`Unable to mount workspace volume`);
-            }
+        run: test "$(cat copy)" = "some text"
   container-network-test:
     runs-on: ubuntu-latest
     services:

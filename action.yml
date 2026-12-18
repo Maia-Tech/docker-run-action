@@ -29,5 +29,18 @@ inputs:
     default: ${{ job.container.network }}
     required: false
 runs:
-  using: 'docker'
-  image: 'Dockerfile'
+  # Composite, not a container action: the runner builds a container action's image
+  # at job setup, which pulled docker.io before any registry login could run.
+  using: 'composite'
+  steps:
+    - shell: bash
+      env:
+        INPUT_IMAGE: ${{ inputs.image }}
+        INPUT_OPTIONS: ${{ inputs.options }}
+        INPUT_RUN: ${{ inputs.run }}
+        INPUT_SHELL: ${{ inputs.shell }}
+        INPUT_REGISTRY: ${{ inputs.registry }}
+        INPUT_USERNAME: ${{ inputs.username }}
+        INPUT_PASSWORD: ${{ inputs.password }}
+        INPUT_DOCKER_NETWORK: ${{ inputs.docker_network }}
+      run: '"$GITHUB_ACTION_PATH/entrypoint.sh"'
